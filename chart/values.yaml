@@ -1,0 +1,9 @@
+image: ghcr.io/example/credit
+tag: dev
+host: credit.example.org
+tlsSecret: credit-tls
+secret: credit-key
+bPercent: 10
+ingressClass: nginx
+ingressNamespace: ingress-nginx
+monitoring: true

@@ -1,0 +1,36 @@
+name: deploy-monitor
+on:
+  workflow_call:
+    inputs:
+      target: {type: string, required: true}
+jobs:
+  release:
+    runs-on: [self-hosted, linux, credit]
+    environment: ${{ inputs.target }}
+    env:
+      NS: ${{ inputs.target }}
+      HOST: ${{ vars.CREDIT_HOST }}
+      KUBECONFIG: ${{ github.workspace }}/.kube-credit
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        env:
+          KUBE: ${{ secrets.KUBE_CONFIG_B64 }}
+        run: |
+          umask 077
+          echo "$KUBE" | base64 -d > "$KUBECONFIG"
+          helm upgrade --install credit chart -n "$NS" --atomic --timeout 6m \
+            --set-string image="ghcr.io/${GITHUB_REPOSITORY,,}" --set-string tag="$GITHUB_SHA" --set-string host="$HOST"
+      - name: Monitor and roll back
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          set -euo pipefail
+          trap 'helm rollback credit 0 -n "$NS" --wait || echo "No prior revision or rollback failed"' ERR
+          for i in {1..10}; do
+            curl -fsS --max-time 5 "https://$HOST/" >/dev/null
+            curl -fsS --max-time 5 "https://$HOST/predict" -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' -d @example.json | jq -e '.probability >= 0 and .probability <= 1 and (.version|length)==64'
+            sleep 3
+          done
+      - if: always()
+        run: rm -f "$KUBECONFIG"

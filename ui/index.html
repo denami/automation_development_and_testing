@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Кредитный скоринг</title>
+<style>body{max-width:680px;margin:6vh auto;padding:16px;background:#102239;color:#eef6ff;font:17px system-ui}input,button,textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0 16px;padding:12px;border:0;border-radius:6px}button{background:#75e4c2;font-weight:bold}output{color:#75e4c2}</style>
+<h1>Оценка риска дефолта</h1><p>Учебная модель · Используйте обезличенные данные</p>
+<label>Ключ API<input id="token" type="password"></label><label>Псевдоним клиента<input id="subject" value="demo"></label>
+<label>Показатели в порядке UCI<textarea rows="9" id="features"></textarea></label>
+<button id="run">Рассчитать вероятность</button><output id="result"></output>
+<script>
+const names=FEATURE_LIST;
+features.value=JSON.stringify(Object.fromEntries(names.map((k,i)=>[k,i?0:50000])),null,2);
+run.onclick=async()=>{try{const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':token.value},body:JSON.stringify({subject:subject.value,features:JSON.parse(features.value)})});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();result.textContent='Вероятность '+(100*d.probability).toFixed(2)+' % · Группа '+d.arm.toUpperCase()+' · '+d.version.slice(0,10)}catch(e){result.textContent=e.message}}
+</script></html>

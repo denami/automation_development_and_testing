@@ -1,0 +1,10 @@
+**
+!src/
+!src/**
+!requirements*.txt
+!models/
+!models/*.onnx
+!models/manifest.json
+models/*.joblib
+!ui/
+!ui/index.html

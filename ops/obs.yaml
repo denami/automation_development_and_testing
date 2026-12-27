@@ -1,0 +1,16 @@
+grafana:
+  additionalDataSources:
+    - name: Loki
+      uid: lokicredit
+      type: loki
+      access: proxy
+      url: http://loki:3100
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 30Gi}

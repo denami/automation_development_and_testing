@@ -1,0 +1,74 @@
+apiVersion: v1
+data:
+  credit.json: "{\n  \"title\": \"Credit scoring | API и качество\",\n  \"uid\": \"\
+    credit-risk\",\n  \"schemaVersion\": 39,\n  \"refresh\": \"30s\",\n  \"panels\"\
+    : [\n    {\n      \"id\": 1,\n      \"title\": \"Запросы в секунду\",\n      \"\
+    gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 12,\n     \
+    \   \"h\": 8\n      },\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"targets\": [\n        {\n          \"expr\": \"sum by(namespace,status)(rate(score_requests_total[5m]))\"\
+    ,\n          \"refId\": \"A\"\n        }\n      ]\n    },\n    {\n      \"id\"\
+    : 2,\n      \"title\": \"Задержка p95, с\",\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 8\n      },\n\
+    \      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n\
+    \        {\n          \"expr\": \"histogram_quantile(0.95,sum by(namespace,le)(rate(score_seconds_bucket[5m])))\"\
+    ,\n          \"refId\": \"A\"\n        }\n      ]\n    },\n    {\n      \"id\"\
+    : 3,\n      \"title\": \"CPU, ядра\",\n      \"gridPos\": {\n        \"x\": 0,\n\
+    \        \"y\": 8,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"expr\": \"sum by(namespace,pod)(rate(container_cpu_usage_seconds_total{container=\\\
+    \"backend\\\"}[5m]))\",\n          \"refId\": \"A\"\n        }\n      ]\n    },\n\
+    \    {\n      \"id\": 4,\n      \"title\": \"Память, байты\",\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 8,\n        \"w\": 12,\n        \"h\"\
+    : 8\n      },\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
+    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
+    \    \"targets\": [\n        {\n          \"expr\": \"container_memory_working_set_bytes{container=\\\
+    \"backend\\\"}\",\n          \"refId\": \"A\"\n        }\n      ]\n    },\n  \
+    \  {\n      \"id\": 5,\n      \"title\": \"Доступные реплики\",\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 16,\n        \"w\": 12,\n        \"h\"\
+    : 8\n      },\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
+    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
+    \    \"targets\": [\n        {\n          \"expr\": \"kube_deployment_status_replicas_available{deployment=\\\
+    \"backend\\\"}\",\n          \"refId\": \"A\"\n        }\n      ]\n    },\n  \
+    \  {\n      \"id\": 6,\n      \"title\": \"Доля трафика A/B\",\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 16,\n        \"w\": 12,\n        \"h\"\
+    : 8\n      },\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
+    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
+    \    \"targets\": [\n        {\n          \"expr\": \"sum by(namespace,arm)(rate(score_probability_count[5m]))\
+    \ / on(namespace) group_left sum by(namespace)(rate(score_probability_count[5m]))\"\
+    ,\n          \"refId\": \"A\"\n        }\n      ]\n    },\n    {\n      \"id\"\
+    : 7,\n      \"title\": \"Доля изменившихся признаков\",\n      \"gridPos\": {\n\
+    \        \"x\": 0,\n        \"y\": 24,\n        \"w\": 12,\n        \"h\": 8\n\
+    \      },\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\"\
+    : [\n        {\n          \"expr\": \"credit_drift_share\",\n          \"refId\"\
+    : \"A\"\n        }\n      ]\n    },\n    {\n      \"id\": 8,\n      \"title\"\
+    : \"Сдвиг частоты дефолтов\",\n      \"gridPos\": {\n        \"x\": 12,\n    \
+    \    \"y\": 24,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"expr\": \"credit_concept_gap\",\n          \"refId\": \"A\"\n   \
+    \     }\n      ]\n    },\n    {\n      \"id\": 9,\n      \"title\": \"ROC AUC\"\
+    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 32,\n        \"w\"\
+    : 12,\n        \"h\": 8\n      },\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"targets\": [\n        {\n          \"expr\": \"credit_auc\",\n\
+    \          \"refId\": \"A\"\n        }\n      ]\n    },\n    {\n      \"id\":\
+    \ 10,\n      \"title\": \"F1\",\n      \"gridPos\": {\n        \"x\": 12,\n  \
+    \      \"y\": 32,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"expr\": \"credit_f1\",\n          \"refId\": \"A\"\n        }\n \
+    \     ]\n    },\n    {\n      \"id\": 11,\n      \"title\": \"Логи API\",\n  \
+    \    \"gridPos\": {\n        \"x\": 0,\n        \"y\": 40,\n        \"w\": 24,\n\
+    \        \"h\": 8\n      },\n      \"type\": \"logs\",\n      \"datasource\":\
+    \ {\n        \"type\": \"loki\",\n        \"uid\": \"lokicredit\"\n      },\n\
+    \      \"targets\": [\n        {\n          \"expr\": \"{container=\\\"backend\\\
+    \"}\",\n          \"refId\": \"A\"\n        }\n      ]\n    }\n  ]\n}"
+kind: ConfigMap
+metadata:
+  labels:
+    grafana_dashboard: '1'
+  name: credit-dashboard

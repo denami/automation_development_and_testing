@@ -1,0 +1,9 @@
+cloud = "CLOUD_ID"
+folder = "FOLDER_ID"
+bucket = "GLOBALLY_UNIQUE_DATA_BUCKET"
+zone = "ru-central1-a"
+admin_cidr = "192.0.2.1/32"
+master_sa = "CLUSTER_SA_ID"
+node_sa = "NODES_SA_ID"
+k8s_version = "SUPPORTED_MINOR_VERSION"
+gpu = false

@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: credit-config
+data:
+  B_PERCENT: {{ .Values.bPercent | quote }}
+{{- range $component := list "backend" "frontend" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $component }}
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: {{ $component }}}
+  template:
+    metadata:
+      labels: {app: {{ $component }}}
+      annotations:
+        credit/b-percent: {{ $.Values.bPercent | quote }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {pool: cpu}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: {{ $component }}}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $component }}
+          image: "{{ $.Values.image }}-{{ $component }}:{{ $.Values.tag }}"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          ports: [{name: http, containerPort: 8080}]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          {{- if eq $component "backend" }}
+          envFrom: [{configMapRef: {name: credit-config}}]
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.secret }}, key: API_KEY}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 15
+          {{- else }}
+          readinessProbe:
+            httpGet: {path: /, port: http}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $component }}
+  labels: {app: {{ $component }}}
+spec:
+  selector: {app: {{ $component }}}
+  ports: [{port: 80, targetPort: http, name: http}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $component }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: {{ $component }}}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: backend}
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: credit
+spec:
+  ingressClassName: {{ .Values.ingressClass }}
+  tls:
+    - hosts: [{{ .Values.host }}]
+      secretName: {{ .Values.tlsSecret }}
+  rules:
+    - host: {{ .Values.host }}
+      http:
+        paths:
+          - path: /predict
+            pathType: Exact
+            backend:
+              service: {name: backend, port: {number: 80}}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: frontend, port: {number: 80}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: credit
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [backend, frontend]}]
+  policyTypes: [Ingress, Egress]
+  egress: []
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.ingressNamespace }}}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports: [{protocol: TCP, port: 8080}]

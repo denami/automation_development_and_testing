@@ -1,0 +1,36 @@
+{{- if .Values.monitoring }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: credit
+  labels: {release: obs}
+spec:
+  selector:
+    matchLabels: {app: backend}
+  endpoints:
+    - port: http
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: credit
+  labels: {release: obs}
+spec:
+  groups:
+    - name: credit
+      rules:
+        - alert: ScoringErrors
+          expr: sum(rate(score_requests_total{namespace="{{ .Release.Namespace }}",status=~"5.."}[5m])) / sum(rate(score_requests_total{namespace="{{ .Release.Namespace }}"}[5m])) > 0.01
+          for: 3m
+          labels: {severity: critical, environment: "{{ .Release.Namespace }}"}
+          annotations: {summary: "Доля ошибок превышает 1%"}
+        - alert: ScoringLatency
+          expr: histogram_quantile(0.95,sum by(le)(rate(score_seconds_bucket{namespace="{{ .Release.Namespace }}"}[5m]))) > 0.25
+          for: 5m
+          labels: {severity: warning, environment: "{{ .Release.Namespace }}"}
+        - alert: ScoringUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}",deployment="backend"} < 1
+          for: 1m
+          labels: {severity: critical}
+{{- end }}

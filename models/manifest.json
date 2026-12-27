@@ -1,0 +1,31 @@
+{
+  "features": [
+    "LIMIT_BAL",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6"
+  ],
+  "train": 24000,
+  "test": 6000,
+  "data_sha256": "8287872ae167e0723bc5b2aec16015e0e8f76583b65de76065722526fd2f8702",
+  "versions": {
+    "b": "a977a0d59f3af92b7b06641aae6445566160cdc1df45cca1383672caf7a96182",
+    "a": "01cb774f671c2ba8c006dfd8cc1145e787e520abbc46d333c83c9a4665f3db9c",
+    "a_int8": "cb7fb9e151dee03d46ec9307d4fd8d50025e4654de25e439b868d42ef676198e"
+  }
+}
